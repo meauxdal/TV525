@@ -1,0 +1,2 @@
+source [file join $::quartus(qip_path) common.tcl]
+set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) adaptive tv_deflicker.sv]
