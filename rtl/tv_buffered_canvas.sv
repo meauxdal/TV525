@@ -18,6 +18,7 @@ module tv_buffered_canvas #(
     input wire [23:0] fallback_rgb,
     output reg [28:0] tag_out=0,
     output wire [23:0] rgb_out,
+    output wire native720,
     output wire [27:0] address,
     output wire [7:0] burstcount,
     output wire [127:0] writedata,
@@ -88,7 +89,8 @@ wire [8:0] next_y=line_number<=261 ? 9'((line_number-10'd22)*10'd2+10'd1) : 9'((
 wire [8:0] current_y=line_number<=262 ? 9'((line_number-10'd23)*10'd2+10'd1) : 9'((line_number-10'd285)*10'd2);
 wire next_bank=next_y[1];
 wire current_ready=current_y[1] ? ready1 && ready_row1==current_y : ready0 && ready_row0==current_y;
-// Fit wider rows directly into the same 1422 DAC samples as 640 columns.
+assign native720=picture_width==720;
+// Fit 641..719 columns into the same 1422 DAC samples as 640 columns.
 // wide_x = floor(active_sample * picture_width / 1422).
 wire wide=picture_width>640;
 reg [9:0] wide_x=0;
@@ -105,7 +107,7 @@ wire [9:0] origin_x=wide ? 10'd0 : (10'd640-picture_width)>>1;
 wire [8:0] origin_y=(9'd480-picture_height)>>1;
 wire [8:0] source_y=current_y-origin_y;
 wire [1:0] row_lane=2'(source_y[1:0]*picture_width[1:0]);
-wire [9:0] source_x=wide ? wide_x : x-origin_x;
+wire [9:0] source_x=wide && !native720 ? wide_x : x-origin_x;
 wire [9:0] pixel_x=source_x+{8'd0,row_lane};
 always @(posedge clk_tv) begin
     pair_ack_meta<=pair_ack; pair_ack_sync<=pair_ack_meta;
@@ -141,7 +143,7 @@ always @(posedge clk_tv) begin
             line_payload<={next_bank,next_y}; line_req<=!line_req;
             if (next_bank) ready1<=0; else ready0<=0;
         end
-        if (h_sample==252) begin
+        if (h_sample==(native720 ? 243 : 252)) begin
             current_bank<=current_y[1];
             line_usable<=pair_usable && current_ready;
             if (have_picture && ((line_number>=23 && line_number<=262) ||

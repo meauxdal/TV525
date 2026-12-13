@@ -24,10 +24,12 @@ wire cs_n, hs_n, vs_n, picture_de, ce, parity, frame_start, field_start, line_st
 wire [9:0] x, line_number;
 wire [8:0] y;
 wire [10:0] h_sample;
+wire native720;
 wire [28:0] tag={cs_n,hs_n,vs_n,picture_de,ce,parity,frame_start,field_start,line_start,half_start,x,y};
 wire [28:0] canvas_tag;
 wire [23:0] fallback_rgb=24'd0;
 tv525_timing timing (
+    .native720(native720),
     .clk(clk_tv), .reset(reset_tv), .csync_n(cs_n), .hsync_n(hs_n), .vsync_n(vs_n),
     .picture_de(picture_de), .pixel_ce(ce), .canvas_x(x), .canvas_y(y), .field_id(parity),
     .frame_start(frame_start), .field_start(field_start), .line_start(line_start),
@@ -38,7 +40,7 @@ tv_buffered_canvas #(.BASE_WORD(BASE_WORD), .SOURCE_WIDTH(SOURCE_WIDTH), .SOURCE
     .source_de(source_de), .source_line(source_line), .source_frame(source_frame),
     .source_width(source_width), .source_height(source_height), .source_rgb(source_rgb),
     .clk_mem(clk_mem), .inhibit(inhibit), .clk_tv(clk_tv), .reset_tv(reset_tv),
-    .tag_in(tag), .h_sample(h_sample), .line_number(line_number), .fallback_rgb(fallback_rgb),
+    .native720(native720), .tag_in(tag), .h_sample(h_sample), .line_number(line_number), .fallback_rgb(fallback_rgb),
     .tag_out(canvas_tag), .rgb_out(rgb), .address(address), .burstcount(burstcount),
     .writedata(writedata), .byteenable(byteenable), .read(read), .write(write),
     .waitrequest(waitrequest), .readdatavalid(readdatavalid), .readdata(readdata),

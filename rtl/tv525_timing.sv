@@ -6,6 +6,7 @@
 // of the HS/VS helpers. There is no source-video clock or frame-lock input.
 module tv525_timing (
     input  wire        clk,
+    input  wire        native720,   // held for both fields
     input  wire        reset,       // synchronous reset; release in clk domain
     output wire        csync_n,
     output wire        hsync_n,     // regular line-rate helper, including VBI
@@ -26,8 +27,9 @@ module tv525_timing (
 localparam [9:0] HALF_SAMPLES = 10'd858;
 localparam [10:0] FRAME_HALVES = 11'd1050;
 localparam [10:0] FIELD_HALVES = 11'd525;
-localparam [10:0] PICTURE_BEGIN = 11'd253;
-localparam [10:0] PICTURE_END = 11'd1675;
+// Keep the same midpoint. Native 720 uses two clocks per source pixel.
+wire [10:0] picture_begin = native720 ? 11'd244 : 11'd253;
+wire [10:0] picture_end = native720 ? 11'd1684 : 11'd1675;
 localparam [10:0] X_PERIOD = 11'd711;
 
 reg [9:0] half_sample = 10'd0;
@@ -70,7 +72,7 @@ assign frame_start = field_start && !second_field;
 // identical offsets from the two field origins (which are half a line apart).
 wire active_line = second_field ? ((line_index >= 10'd284) && (line_index < 10'd524)) :
                                   ((line_index >= 10'd22) && (line_index < 10'd262));
-wire active_sample = (h_sample >= PICTURE_BEGIN) && (h_sample < PICTURE_END);
+wire active_sample = (h_sample >= picture_begin) && (h_sample < picture_end);
 assign picture_de = !reset && active_line && active_sample;
 wire [7:0] picture_row = 8'(line_index - (second_field ? 10'd284 : 10'd22));
 assign canvas_y = picture_de ? {picture_row, field_id} : 9'd0;
@@ -92,7 +94,8 @@ always @(posedge clk) begin
         x_remainder <= x_sum[9:0];
     end
 end
-assign canvas_x = picture_de ? logical_x : 10'd0;
-assign pixel_ce = picture_de && (x_remainder < 10'd320);
+wire [9:0] native_x = h_sample[10:1] - 10'd122;
+assign canvas_x = picture_de ? (native720 ? native_x : logical_x) : 10'd0;
+assign pixel_ce = picture_de && (native720 ? !h_sample[0] : x_remainder < 10'd320);
 
 endmodule

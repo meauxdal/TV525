@@ -9,10 +9,17 @@ the previous frame repeats. Late lines go black.
 
 Specify active pixels only. The 4:3 picture has a logical 640 x 480 grid.
 Inputs from 1 x 1 through 640 x 480 are centered without scaling. Odd
-padding puts the extra black pixel on the right or bottom. For 641 to 720
+padding puts the extra black pixel on the right or bottom. For 641 to 719
 columns, the reader maps the full row directly onto the same 1422 active
 27 MHz samples. Every column gets at least one sample. There is no
 interpolation or intermediate 640-column buffer.
+
+At exactly 720 columns, each input pixel occupies two consecutive 27 MHz
+clocks (13.5 MHz pixel rate). The active window expands from [253, 1675)
+to [244, 1684) within each 1716-clock line. The picture center, sync and
+field timing stay fixed. Width follows the displayed frame for both fields.
+Use the direct analog path at full clock rate. CRT overscan can hide the
+edges and limited video bandwidth can blur adjacent dots.
 
 For example, the Lisa H ROM supplies 720 x 364 active pixels in lines
 of 896 dots. Exclude the 176 blank dots. All 720 columns span the picture

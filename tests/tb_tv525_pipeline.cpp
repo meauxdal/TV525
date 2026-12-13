@@ -131,7 +131,7 @@ struct Sim {
         if (!source_advance) return;
         if (++sx==total_x) { sx=0; if (++sy==total_y) {
             sy=0;
-            if (switch_geometry && time>20000000000ULL) { width=319; height=239; }
+            if (switch_geometry && time>40000000000ULL) { width=319; height=239; }
         }}
     }
     void tv_after() {
@@ -140,13 +140,17 @@ struct Sim {
         unsigned half=(p%450450)/858, s=p%858;
         bool odd=p<450450, broad=half>=6 && half<12;
         bool eq=half<6 || (half>=12 && half<18);
-        bool de=(odd ? line>=22 && line<262 : line>=284 && line<524) && h>=253 && h<1675;
+        // The first pair is empty. A geometry change during the second
+        // pair must leave its aperture intact through the even field.
+        bool native720=samples>=900900 && (width==720 || (switch_geometry && samples<1801800));
+        bool active=native720 ? h>=244 && h<1684 : h>=253 && h<1675;
+        bool de=(odd ? line>=22 && line<262 : line>=284 && line<524) && active;
         bool cs=!(eq ? s<62 : broad ? s<731 : h<127);
         require(d.hs==(h>=127) && d.vs==!broad && d.csync_n==cs,"raster sync");
         require(d.field_id==odd && d.de==de,"field parity/aperture");
         if (!de) require(d.rgb==0,"RGB outside aperture");
         if (samples>=1801800 && de) {
-            int x=(h-253)*std::max(640u,width)/1422;
+            int x=native720 ? (h-244)/2 : (h-253)*std::max(640u,width)/1422;
             int y=(line-(odd ? 22 : 284))*2+(odd ? 1 : 0);
             int ox=(640-std::min(width,640u))/2, oy=(480-height)/2;
             bool inside=x>=ox && x<ox+int(width) && y>=oy && y<oy+int(height);
@@ -179,7 +183,7 @@ struct Sim {
             if (tv_r) tv_after();
             if (source_r) source_after();
         }
-        require(checked==682560 && d.published>0,"full field-pair coverage");
+        require(checked==480*(width==720 ? 1440u : 1422u) && d.published>0,"full field-pair coverage");
         require(d.overflows==0 && d.underruns==0,"healthy DDR service faults");
         std::cout<<"PASS "<<width<<'x'<<height<<" filter="<<mode<<" samples="<<checked<<'\n';
     }
