@@ -32,15 +32,17 @@ reg line_q=0, frame_q=0;
 reg active=0, flushing=0, abort_frame=0;
 reg [9:0] x=0, flush_x=0;
 reg [8:0] y=0;
+reg [9:0] frame_width=0;
+reg [8:0] frame_height=0;
 reg [1:0] frame_mode=0;
 wire geometry_ok=width!=0 && width<=720 && height!=0 && height<=480;
 wire start=ce && de && frame_start;
 wire [9:0] input_x=line_start ? 10'd0 : x;
 wire [8:0] input_y=line_start ? y+9'd1 : y;
-wire malformed=width!=out_width || height!=out_height ||
-               (de && ((line_start && (x!=out_width || input_y>=out_height)) ||
-                       (!line_start && x>=out_width))) ||
-               (!de && x!=out_width);
+wire malformed=width!=frame_width || height!=frame_height ||
+               (de && ((line_start && (x!=frame_width || input_y>=frame_height)) ||
+                       (!line_start && x>=frame_width))) ||
+               (!de && x!=frame_width);
 // Keep one synchronous read port for block RAM inference.
 wire [9:0] row_read_addr=start ? 10'd0 : flushing ? flush_x : input_x;
 wire row_read=ce && !reset && (start || (flushing && !de) ||
@@ -88,9 +90,12 @@ endfunction
 // Pattern detector: center a luma extremum with like neighbours -> sharpen.
 localparam [7:0] EDGE_TH=8'd64; // min |center-neighbour| to count as an edge
 localparam [7:0] FLAT_TH=8'd48; // max |above-below| for the neighbours to match
-wire [7:0] luma_a=luma(above[23:16],above[15:8],above[7:0]);
-wire [7:0] luma_c=luma(center[23:16],center[15:8],center[7:0]);
-wire [7:0] luma_b=luma(below[23:16],below[15:8],below[7:0]);
+// Break the RAM-to-RGB path after luma calculation. Advance the taps,
+// mode and capture controls together even during the final row drain.
+reg [7:0] luma_a, luma_c, luma_b;
+reg [23:0] tap_a, tap_c, tap_b;
+reg [1:0] mode_q;
+reg valid_q=0, start_line_q=0, start_frame_q=0, abort_q=0;
 wire vext=absdiff(luma_c,luma_a)>=EDGE_TH && absdiff(luma_c,luma_b)>=EDGE_TH &&
           absdiff(luma_a,luma_b)<=FLAT_TH;
 // Horizontal check against the previous output column (causal: a right
@@ -100,53 +105,66 @@ wire vext=absdiff(luma_c,luma_a)>=EDGE_TH && absdiff(luma_c,luma_b)>=EDGE_TH &&
 // no left neighbour and is not sharpened, nor is the left end of a stroke.
 reg [7:0] prev_luma=0;
 reg prev_vext=0;
-wire stripe=vext && prev_vext && !line_q && absdiff(luma_c,prev_luma)<=FLAT_TH;
+wire stripe=vext && prev_vext && !start_line_q && absdiff(luma_c,prev_luma)<=FLAT_TH;
 // Adaptive mode (3) picks 1-4-1 at stripes, 1-2-1 elsewhere; others pass through.
-wire [1:0] kern=(frame_mode!=2'd3) ? frame_mode : (stripe ? 2'd3 : 2'd2);
-assign out_reset=reset || abort_frame;
+wire [1:0] kern=(mode_q!=2'd3) ? mode_q : (stripe ? 2'd3 : 2'd2);
+assign out_reset=reset || abort_q;
+always @(posedge clk) begin
+    if (reset) begin
+        abort_q<=0;
+        out_de<=0; out_line<=0; out_frame<=0;
+    end else if (ce) begin
+        abort_q<=abort_frame;
+        out_width<=frame_width; out_height<=frame_height;
+        out_de<=valid_q; out_line<=valid_q && start_line_q; out_frame<=valid_q && start_frame_q;
+        out_rgb<={blend(tap_a[23:16],tap_c[23:16],tap_b[23:16],kern),
+                  blend(tap_a[15:8],tap_c[15:8],tap_b[15:8],kern),
+                  blend(tap_a[7:0],tap_c[7:0],tap_b[7:0],kern)};
+        if (valid_q) begin
+            prev_luma<=luma_c; prev_vext<=vext;
+        end
+    end
+end
 always @(posedge clk) begin
     write_q<=0;
     if (reset) begin
-        active<=0; flushing<=0; pending<=0; abort_frame<=0;
-        out_de<=0; out_line<=0; out_frame<=0;
+        active<=0; flushing<=0; pending<=0; abort_frame<=0; valid_q<=0;
     end else if (ce) begin
         abort_frame<=0;
-        out_de<=pending; out_line<=pending && line_q; out_frame<=pending && frame_q;
-        out_rgb<={blend(above[23:16],center[23:16],below[23:16],kern),
-                  blend(above[15:8],center[15:8],below[15:8],kern),
-                  blend(above[7:0],center[7:0],below[7:0],kern)};
-        if (pending) begin
-            prev_luma<=luma_c; prev_vext<=vext;
-        end
+        valid_q<=pending; start_line_q<=line_q; start_frame_q<=frame_q;
+        tap_a<=above; tap_c<=center; tap_b<=below; mode_q<=frame_mode;
+        luma_a<=luma(above[23:16],above[15:8],above[7:0]);
+        luma_c<=luma(center[23:16],center[15:8],center[7:0]);
+        luma_b<=luma(below[23:16],below[15:8],below[7:0]);
         pending<=0;
         if (start) begin
             // Abort an unfinished old image before accepting a new one.
             abort_frame<=active || flushing || pending || !geometry_ok || !line_start;
             active<=geometry_ok && line_start && !(width==1 && height==1);
             flushing<=geometry_ok && line_start && width==1 && height==1; flush_x<=0;
-            out_width<=width; out_height<=height; frame_mode<=mode;
+            frame_width<=width; frame_height<=height; frame_mode<=mode;
             x<=1; y<=0;
             addr_q<=0; below_q<=rgb;
             write_q<=geometry_ok && line_start;
         end else if (flushing) begin
             if (de) begin
-                abort_frame<=1; flushing<=0; out_de<=0;
+                abort_frame<=1; flushing<=0; valid_q<=0;
             end else begin
                 addr_q<=flush_x;
-                pending<=1; flush_q<=1; first_q<=out_height==1;
-                line_q<=flush_x==0; frame_q<=out_height==1 && flush_x==0;
-                if (flush_x==out_width-1'b1) flushing<=0;
+                pending<=1; flush_q<=1; first_q<=frame_height==1;
+                line_q<=flush_x==0; frame_q<=frame_height==1 && flush_x==0;
+                if (flush_x==frame_width-1'b1) flushing<=0;
                 else flush_x<=flush_x+1'b1;
             end
         end else if (active) begin
             if (malformed) begin
-                abort_frame<=1; active<=0; out_de<=0;
+                abort_frame<=1; active<=0; valid_q<=0;
             end else if (de) begin
                 addr_q<=input_x; below_q<=rgb; write_q<=1;
                 x<=input_x+1'b1; y<=input_y;
                 pending<=input_y!=0; first_q<=input_y==1; flush_q<=0;
                 line_q<=line_start; frame_q<=line_start && input_y==1;
-                if (input_y==out_height-1'b1 && input_x==out_width-1'b1) begin
+                if (input_y==frame_height-1'b1 && input_x==frame_width-1'b1) begin
                     active<=0; flushing<=1; flush_x<=0;
                 end
             end

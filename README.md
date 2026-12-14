@@ -50,8 +50,9 @@ Malformed frames, overflow and source reset invalidate capture.
 `SOURCE_WIDTH` and `SOURCE_HEIGHT` default to zero (runtime inputs). Set either
 parameter to fix that dimension at compile time. `FILTER_ENABLE=0` removes
 the de-flicker RAM and arithmetic. The filter samples `filter_mode` on the frame marker. All modes delay
-one row; allow at least width+3 qualified blank samples after the final pixel
-to drain the filter. RGB outside DE is zero. HS, VS and composite sync are
+one row. After the final pixel, allow at least width+3 qualified blank samples
+for the standard filter or width+4 for the pipelined adaptive filter.
+RGB outside DE is zero. HS, VS and composite sync are
 active low; composite sync includes equalizing and serration pulses.
 `field_id` is spatial row parity. Consume every TV clock, including held pixels.
 
