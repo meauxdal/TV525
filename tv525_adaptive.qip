@@ -1,2 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Elle Ball
+
 source [file join $::quartus(qip_path) common.tcl]
 set_global_assignment -name SYSTEMVERILOG_FILE [file join $::quartus(qip_path) adaptive tv_deflicker.sv]

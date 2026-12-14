@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // Independent 27 MHz TV raster; clocks, reset synchronization and DDR ownership
 // belong to the caller. Addresses count 64-bit words; bursts are <=128 beats.
 module tv525_pipeline #(

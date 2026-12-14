@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // First active pixel carries frame/line markers. Width/height are a coherent
 // frame tuple. Emit RGBx quartets and explicit START/END records into FIFO.
 // Missing/extra pixels, geometry changes, reset and overflow invalidate the

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // Split 128-bit canvas bursts into 64-bit DDRAM bursts of at most 128 beats.
 module tv_ddram_bridge (
     input wire clk,

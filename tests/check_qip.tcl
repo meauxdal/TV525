@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Elle Ball
+
 # Exercise the source lists without loading Quartus.
 set ::quartus(qip_path) [file dirname [file dirname [file normalize [info script]]]]
 proc set_global_assignment {flag kind path} {

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // Gray-pointer dual-clock FIFO. RAM read is registered, never combinational
 // across clocks. rd_pop returns rd_valid/data one clock later. Both resets
 // are configuration/platform resets, NOT guest reset.

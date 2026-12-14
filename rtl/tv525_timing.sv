@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // Fixed 525-line / 59.94-field raster, one sample per 27 MHz clock.
 // Electrical field 1 (line-1 origin) draws odd canvas rows (field_id=1).
 // Electrical field 2 starts halfway through line 263 and draws even rows.

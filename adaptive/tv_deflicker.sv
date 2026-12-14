@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // Centered vertical filter on the CRT-only progressive capture stream.
 // Every mode delays one row; the last row drains during vertical blanking.
 // Two row histories share synchronous RAM with explicit write forwarding.

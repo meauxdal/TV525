@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 #include "Vtv525_pipeline.h"
 #include "verilated.h"
 #include <algorithm>

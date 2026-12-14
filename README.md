@@ -91,3 +91,7 @@ OSD, aspect ratio and analog sync on each target.
 The pipeline and testbench come from MacLC_MiSTer at `77682054`.
 The adaptive filter comes from MacPlus_MiSTer at `8048c5c`. This package
 extends capture, storage, filtering and scanout to 720 active columns.
+
+## License
+
+Copyright (C) 2026 Elle Ball. Licensed under the GNU General Public License, version 2 or (at your option) any later version; see [LICENSE](LICENSE). Each source file carries an `SPDX-License-Identifier: GPL-2.0-or-later` header.

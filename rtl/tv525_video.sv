@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // Standard MiSTer RGB stream. Framework owns OSD, colorspace and board pins.
 module tv525_video #(
     parameter [27:0] BASE_WORD = 28'h2180000,

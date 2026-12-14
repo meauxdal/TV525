@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // One owner manages three RGBx slots. Only complete frames become DISPLAYING;
 // pair selection holds dimensions and storage through both electrical fields.
 // Avalon addresses count 16-byte words. Accepted commands always drain.

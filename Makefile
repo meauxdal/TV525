@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Elle Ball
+
 V ?= verilator
 TV_FILTER_ENABLE ?= 0
 TV_BASE_HEX ?= 2180000

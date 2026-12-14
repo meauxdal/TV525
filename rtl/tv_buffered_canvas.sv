@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Elle Ball
+
 // Portable native stream -> async FIFO -> DDR store -> complete-line RAM.
 // Raw raster tags are delayed exactly one TV edge with the synchronous RAM
 // pixel lookup. Underflow substitutes an entire black line, never stalls TV.
